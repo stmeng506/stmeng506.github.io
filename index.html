@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎮 幼兒遊戲樂園</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', 'Comic Sans MS', sans-serif;
+    background: linear-gradient(170deg, #e0f7fa 0%, #fff3e0 30%, #fce4ec 60%, #e8f5e9 100%);
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    padding: 20px; overflow-x: hidden;
+    position: relative;
+  }
+  .bg-deco {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
+  }
+  .bg-deco span {
+    position: absolute; display: block; border-radius: 50%;
+    opacity: 0.3; animation: floatDeco 6s ease-in-out infinite alternate;
+  }
+  .bg-deco .d1 { width: 80px; height: 80px; background: #ffcc02; top: 5%; left: 8%; animation-duration: 7s; }
+  .bg-deco .d2 { width: 50px; height: 50px; background: #4fc3f7; top: 15%; right: 12%; animation-duration: 5s; animation-delay: -1s; }
+  .bg-deco .d3 { width: 100px; height: 100px; background: #f48fb1; bottom: 10%; left: 5%; animation-duration: 8s; animation-delay: -2s; }
+  .bg-deco .d4 { width: 60px; height: 60px; background: #a5d6a7; bottom: 20%; right: 8%; animation-duration: 6s; animation-delay: -0.5s; }
+  .bg-deco .d5 { width: 40px; height: 40px; background: #ce93d8; top: 45%; left: 3%; animation-duration: 5.5s; animation-delay: -3s; }
+  .bg-deco .d6 { width: 70px; height: 70px; background: #ffab40; top: 60%; right: 4%; animation-duration: 7.5s; animation-delay: -1.5s; }
+  .bg-deco .d7 { width: 35px; height: 35px; background: #f48fb1; top: 8%; left: 45%; animation-duration: 6s; animation-delay: -0.8s; }
+  .bg-deco .d8 { width: 55px; height: 55px; background: #81c784; top: 35%; right: 2%; animation-duration: 5s; animation-delay: -1.2s; }
+  .bg-deco .d9 { width: 45px; height: 45px; background: #ffd54f; top: 78%; left: 1%; animation-duration: 7s; animation-delay: -2.5s; }
+  .bg-deco .d10 { width: 65px; height: 65px; background: #90caf9; top: 50%; left: 92%; animation-duration: 6.5s; animation-delay: -3.2s; }
+  .bg-deco .d11 { width: 30px; height: 30px; background: #ffab40; top: 22%; left: 96%; animation-duration: 4.5s; animation-delay: -0.3s; }
+  .bg-deco .d12 { width: 48px; height: 48px; background: #ef9a9a; top: 90%; left: 50%; animation-duration: 5.8s; animation-delay: -1.8s; }
+  .bg-deco .d13 { width: 38px; height: 38px; background: #b39ddb; top: 68%; left: 96%; animation-duration: 6.2s; animation-delay: -0.5s; }
+  .bg-deco .cloud {
+    position: absolute; opacity: 0.2; background: #fff; border-radius: 50%;
+    box-shadow: 25px -10px 0 5px #fff, 50px 0 0 8px #fff;
+  }
+  .bg-deco .cloud1 { width: 50px; height: 30px; top: 2%; left: 15%; animation-duration: 9s; }
+  .bg-deco .cloud2 { width: 40px; height: 24px; top: 4%; right: 20%; animation-duration: 11s; animation-delay: -3s; }
+  .bg-deco .cloud3 { width: 60px; height: 36px; top: 1%; left: 55%; animation-duration: 8s; animation-delay: -5s; }
+  .bg-deco .star {
+    width: 0; height: 0; border-radius: 0;
+    background: transparent !important;
+    border-left: 12px solid transparent; border-right: 12px solid transparent;
+    border-bottom: 24px solid #ffd54f; opacity: 0.25;
+  }
+  .bg-deco .star2 { top: 30%; left: 90%; transform: rotate(20deg); animation-duration: 6.5s; }
+  .bg-deco .star3 { top: 75%; left: 20%; transform: rotate(-15deg); animation-duration: 5.5s; animation-delay: -2s; }
+  .bg-deco .star4 { top: 40%; left: 6%; transform: rotate(30deg); animation-duration: 7s; animation-delay: -1s; }
+  .bg-deco .star5 { top: 15%; left: 82%; transform: rotate(-25deg); animation-duration: 5s; animation-delay: -4s; }
+  .bg-deco .star6 { top: 85%; left: 75%; transform: rotate(10deg); animation-duration: 6s; animation-delay: -3.5s; }
+
+  @keyframes floatDeco {
+    0% { transform: translateY(0) rotate(0deg) scale(1); }
+    100% { transform: translateY(-30px) rotate(15deg) scale(1.1); }
+  }
+
+  .container { max-width: 600px; width: 100%; text-align: center; position: relative; z-index: 1; }
+  .hero {
+    margin-bottom: 24px; position: relative;
+  }
+  .hero h1 {
+    font-size: 2.8em; color: #e65100; margin-bottom: 4px;
+    text-shadow: 3px 3px 0 #ffe0b2, 0 0 20px rgba(255,152,0,0.2);
+  }
+  .hero .bouncers {
+    font-size: 2.4em; display: flex; justify-content: center; gap: 8px; margin-bottom: 6px;
+  }
+  .hero .bouncers span {
+    display: inline-block; animation: bounce 2s ease-in-out infinite;
+  }
+  .hero .bouncers span:nth-child(2) { animation-delay: 0.15s; }
+  .hero .bouncers span:nth-child(3) { animation-delay: 0.3s; }
+  .hero .bouncers span:nth-child(4) { animation-delay: 0.45s; }
+  .hero .bouncers span:nth-child(5) { animation-delay: 0.6s; }
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+  }
+  .subtitle {
+    font-size: 1.1em; color: #888; background: rgba(255,255,255,0.6);
+    display: inline-block; padding: 6px 24px; border-radius: 30px;
+    backdrop-filter: blur(4px);
+  }
+  .grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+  }
+  .card-link {
+    text-decoration: none; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 6px;
+    padding: 28px 14px; border-radius: 24px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+    transition: all 0.25s; color: #fff; font-weight: bold;
+    position: relative; overflow: hidden;
+  }
+  .card-link::before {
+    content: ''; position: absolute; inset: 0; opacity: 0; border-radius: 24px;
+    background: radial-gradient(circle at 30% 20%, rgba(255,255,255,0.3), transparent 60%);
+    transition: opacity 0.3s;
+  }
+  .card-link:hover::before { opacity: 1; }
+  .card-link::after {
+    content: ''; position: absolute; top: -50%; right: -50%; width: 60%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+    transform: rotate(25deg); transition: 0.5s;
+  }
+  .card-link:hover::after { top: 20%; right: 10%; }
+  .card-link:hover { transform: translateY(-6px) scale(1.03); box-shadow: 0 10px 30px rgba(0,0,0,0.18); }
+  .card-link .icon { font-size: 3.2em; position: relative; z-index: 1; }
+  .card-link .name { font-size: 1.3em; position: relative; z-index: 1; }
+  .card-link .desc { font-size: 0.8em; opacity: 0.85; font-weight: normal; position: relative; z-index: 1; }
+
+  .card-memo { background: linear-gradient(135deg, #e53935, #ff7043); }
+  .card-pair { background: linear-gradient(135deg, #5c6bc0, #42a5f5); }
+  .card-count { background: linear-gradient(135deg, #e64a19, #ff8a65); }
+  .card-shape { background: linear-gradient(135deg, #f57c00, #ffb74d); }
+  .card-review { background: linear-gradient(135deg, #00897b, #26a69a); }
+
+  .footer {
+    margin-top: 20px; color: #aaa; font-size: 0.85em;
+  }
+
+  @media (max-width: 420px) {
+    h1 { font-size: 2em; }
+    .hero .bouncers { font-size: 1.8em; }
+    .grid { gap: 10px; }
+    .card-link { padding: 18px 10px; }
+    .card-link .icon { font-size: 2.4em; }
+    .card-link .name { font-size: 1.1em; }
+    .bg-deco span { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="bg-deco">
+  <span class="d1"></span><span class="d2"></span><span class="d3"></span>
+  <span class="d4"></span><span class="d5"></span><span class="d6"></span>
+  <span class="d7"></span><span class="d8"></span><span class="d9"></span>
+  <span class="d10"></span><span class="d11"></span><span class="d12"></span><span class="d13"></span>
+  <span class="cloud cloud1"></span><span class="cloud cloud2"></span><span class="cloud cloud3"></span>
+  <span class="star star2"></span><span class="star star3"></span>
+  <span class="star star4"></span><span class="star star5"></span><span class="star star6"></span>
+</div>
+<div class="container">
+  <div class="hero">
+    <div class="bouncers">
+      <span>🌈</span><span>⭐</span><span>🎈</span><span>🦋</span><span>🌟</span>
+    </div>
+    <h1>🎮 幼兒遊戲樂園</h1>
+    <p class="subtitle">👶 點擊遊戲開始玩！</p>
+  </div>
+  <div class="grid">
+    <a class="card-link card-memo" href="memo.html">
+      <span class="icon">🧠</span>
+      <span class="name">記憶翻牌</span>
+      <span class="desc">翻卡片找配對</span>
+    </a>
+    <a class="card-link card-pair" href="pair.html">
+      <span class="icon">🌓</span>
+      <span class="name">影子配對</span>
+      <span class="desc">物品跟影子連連看</span>
+    </a>
+    <a class="card-link card-count" href="count.html">
+      <span class="icon">🔨</span>
+      <span class="name">打地鼠</span>
+      <span class="desc">考驗反應力</span>
+    </a>
+    <a class="card-link card-shape" href="shape.html">
+      <span class="icon">🔍</span>
+      <span class="name">找不同</span>
+      <span class="desc">找出兩張圖差異</span>
+    </a>
+    <a class="card-link card-review" href="review.html" style="grid-column: 1 / -1;">
+      <span class="icon">📝</span>
+      <span class="name">課程心得</span>
+      <span class="desc">這個網站的設計歷程</span>
+    </a>
+  </div>
+  <div style="margin-top: 18px; font-size: 1em; color: #999;">81410356 黃孟婷</div>
+  <div class="footer">💖 給 3-6 歲小寶貝的學習樂園</div>
+</div>
+</body>
+</html>

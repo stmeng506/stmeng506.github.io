@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🔍 找不同 - 幼兒遊戲樂園</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', 'Comic Sans MS', sans-serif;
+    background: linear-gradient(135deg, #fff8e1, #fff3e0);
+    min-height: 100vh; padding: 20px;
+  }
+  .container { max-width: 560px; margin: 0 auto; }
+  .top-bar {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;
+  }
+  .top-bar a {
+    text-decoration: none; background: #ffa726; color: #fff; padding: 10px 18px;
+    border-radius: 12px; font-weight: bold; font-size: 1em;
+  }
+  h1 { text-align: center; font-size: 2em; color: #e65100; }
+  .stats {
+    display: flex; gap: 18px; justify-content: center; margin: 10px 0;
+    font-size: 1.2em; color: #555;
+  }
+  .stats span { background: #fff; padding: 6px 18px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+  .msg {
+    text-align: center; margin: 8px 0; font-size: 1.3em; min-height: 2em; color: #555;
+  }
+  .msg.celebrate { color: #e91e63; animation: pop 0.5s ease; }
+
+  .round-box {
+    background: #fff; border-radius: 24px; padding: 16px 16px 8px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+  }
+
+  .scenes { display: flex; flex-direction: column; gap: 14px; align-items: center; }
+  .scene-wrap { width: 100%; text-align: center; }
+  .scene-wrap .label {
+    font-size: 0.95em; color: #888; margin-bottom: 4px; font-weight: bold; display: block;
+  }
+
+  .scene-svg {
+    display: block; width: 100%; max-width: 460px; margin: 0 auto;
+    border-radius: 14px; background: #f5f5f5;
+  }
+
+  .scene-b-wrap { position: relative; display: inline-block; max-width: 460px; width: 100%; margin: 0 auto; }
+  .scene-b-wrap .scene-svg { display: block; width: 100%; }
+
+  .diff-overlay {
+    position: absolute; cursor: pointer; border-radius: 8px;
+    transition: background 0.2s;
+  }
+  .diff-overlay:hover { background: rgba(255,255,255,0.25); }
+  .diff-overlay.found {
+    background: rgba(76,175,80,0.25);
+    cursor: default;
+  }
+  .diff-overlay.found::after {
+    content: '✓'; position: absolute; top: -8px; right: -8px;
+    background: #4caf50; color: #fff; border-radius: 50%;
+    width: 22px; height: 22px; font-size: 12px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  }
+  .diff-overlay.wrong { animation: pop 0.3s ease; }
+
+  .controls { text-align: center; margin-top: 10px; }
+  .controls button {
+    padding: 10px 28px; font-size: 1.1em; font-weight: bold;
+    border: none; border-radius: 14px; cursor: pointer; margin: 4px;
+  }
+  .btn-next { background: #ffca28; }
+  .btn-next:hover { transform: scale(1.05); }
+
+  @keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
+  @keyframes confetti {
+    0% { transform: translateY(0) rotate(0); opacity: 1; }
+    100% { transform: translateY(-120px) rotate(720deg); opacity: 0; }
+  }
+  .confetti-piece {
+    position: fixed; width: 10px; height: 10px; border-radius: 50%;
+    animation: confetti 1.5s ease-out forwards; pointer-events: none; z-index: 999;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="top-bar">
+    <a href="index.html">🏠 回主頁</a>
+    <h1>🔍 找不同</h1>
+    <span></span>
+  </div>
+  <div class="stats">
+    <span>🔍 找到: <b id="foundCount">0</b> / <b id="totalDiff">5</b></span>
+    <span>📊 關卡: <b id="levelNum">1</b></span>
+  </div>
+  <div class="msg" id="msg">兩幅圖有 5 個不同之處，在 B 圖上點出來！</div>
+  <div class="round-box">
+    <div class="scenes">
+      <div class="scene-wrap">
+        <span class="label">🅰️ 圖 A</span>
+        <svg class="scene-svg" id="sceneA" viewBox="0 0 500 375"></svg>
+      </div>
+      <div class="scene-wrap">
+        <span class="label">🅱️ 圖 B（點擊不同處）</span>
+        <div class="scene-b-wrap" id="sceneBWrap">
+          <svg class="scene-svg" id="sceneB" viewBox="0 0 500 375"></svg>
+          <div id="diffOverlays"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="controls">
+    <button class="btn-next" onclick="nextLevel()">➡️ 下一關</button>
+  </div>
+</div>
+<script>
+  // Each scene: array of SVG elements for rendering, and diffs with click areas
+  const SCENES = [
+    // ─── Scene 1: 房子與花園 ───
+    {
+      elements: [
+        { el: 'rect', x: 0, y: 0, w: 500, h: 375, fill: '#B3E5FC' },
+        { el: 'rect', x: 0, y: 270, w: 500, h: 105, fill: '#81C784' },
+        { el: 'rect', x: 0, y: 285, w: 500, h: 3, fill: '#66BB6A', opacity: 0.5 },
+        { el: 'circle', cx: 435, cy: 50, r: 30, fill: '#FFD54F' },
+        { el: 'circle', cx: 435, cy: 50, r: 36, fill: 'none', stroke: '#FFD54F', sw: 3, opacity: 0.4, dash: '6,4' },
+        { el: 'circle', cx: 80, cy: 55, r: 20, fill: '#FFF', opacity: 0.9 },
+        { el: 'circle', cx: 105, cy: 55, r: 22, fill: '#FFF', opacity: 0.9 },
+        { el: 'circle', cx: 130, cy: 55, r: 18, fill: '#FFF', opacity: 0.9 },
+        { el: 'circle', cx: 60, cy: 55, r: 16, fill: '#FFF', opacity: 0.9 },
+        { el: 'circle', cx: 350, cy: 45, r: 16, fill: '#FFF', opacity: 0.8 },
+        { el: 'circle', cx: 368, cy: 45, r: 18, fill: '#FFF', opacity: 0.8 },
+        { el: 'circle', cx: 385, cy: 45, r: 14, fill: '#FFF', opacity: 0.8 },
+        { el: 'rect', x: 175, y: 155, w: 150, h: 120, fill: '#EF9A9A' },
+        { el: 'polygon', pts: '160,155 250,85 340,155', fill: '#8D6E63' },
+        { el: 'rect', x: 225, y: 220, w: 50, h: 55, fill: '#5D4037', rx: 3 },
+        { el: 'circle', cx: 260, cy: 248, r: 3, fill: '#FFD700' },
+        { el: 'rect', x: 190, y: 185, w: 34, h: 34, fill: '#FFF9C4', rx: 2 },
+        { el: 'line', x1: 207, y1: 185, x2: 207, y2: 219, stroke: '#AAA', sw: 1 },
+        { el: 'line', x1: 190, y1: 202, x2: 224, y2: 202, stroke: '#AAA', sw: 1 },
+        { el: 'rect', x: 276, y: 185, w: 34, h: 34, fill: '#FFF9C4', rx: 2 },
+        { el: 'line', x1: 293, y1: 185, x2: 293, y2: 219, stroke: '#AAA', sw: 1 },
+        { el: 'line', x1: 276, y1: 202, x2: 310, y2: 202, stroke: '#AAA', sw: 1 },
+        { el: 'rect', x: 50, y: 235, w: 12, h: 42, fill: '#6D4C41' },
+        { el: 'circle', cx: 56, cy: 205, r: 26, fill: '#66BB6A' },
+        { el: 'circle', cx: 48, cy: 195, r: 18, fill: '#81C784', opacity: 0.7 },
+        { el: 'rect', x: 420, y: 240, w: 12, h: 40, fill: '#6D4C41' },
+        { el: 'circle', cx: 426, cy: 208, r: 24, fill: '#66BB6A' },
+        { el: 'circle', cx: 436, cy: 200, r: 16, fill: '#81C784', opacity: 0.7 },
+        { el: 'rect', x: 155, y: 240, w: 10, h: 35, fill: '#6D4C41' },
+        { el: 'circle', cx: 160, cy: 215, r: 16, fill: '#4CAF50' },
+        { el: 'circle', cx: 120, cy: 310, r: 7, fill: '#E53935' },
+        { el: 'circle', cx: 135, cy: 318, r: 5, fill: '#FF9800' },
+        { el: 'circle', cx: 100, cy: 318, r: 5, fill: '#E040FB' },
+        { el: 'circle', cx: 320, cy: 312, r: 7, fill: '#FFEB3B' },
+        { el: 'circle', cx: 338, cy: 306, r: 5, fill: '#E53935' },
+        { el: 'circle', cx: 355, cy: 316, r: 6, fill: '#FF9800' },
+        { el: 'line', x1: 115, y1: 310, x2: 95, y2: 310, stroke: '#4CAF50', sw: 2 },
+        { el: 'line', x1: 330, y1: 312, x2: 315, y2: 312, stroke: '#4CAF50', sw: 2 },
+        { el: 'line', x1: 345, y1: 316, x2: 335, y2: 316, stroke: '#4CAF50', sw: 2 },
+        { el: 'rect', x: 70, y: 320, w: 60, h: 8, fill: '#8D6E63', rx: 2 },
+        { el: 'rect', x: 300, y: 323, w: 70, h: 6, fill: '#8D6E63', rx: 2 },
+      ],
+      diffs: [
+        { idx: 1, attrs: { fill: '#A5D6A7' }, area: [0, 270, 500, 105] },
+        { idx: 12, attrs: { fill: '#CE93D8' }, area: [175, 155, 150, 120] },
+        { idx: 13, attrs: { fill: '#4DB6AC' }, area: [160, 85, 180, 70] },
+        { idx: 22, attrs: { r: 16 }, area: [410, 184, 48, 48] },
+        { idx: 32, attrs: { fill: '#4FC3F7' }, area: [314, 300, 12, 12] },
+      ]
+    },
+    // ─── Scene 2: 海底世界 ───
+    {
+      elements: [
+        { el: 'rect', x: 0, y: 0, w: 500, h: 375, fill: '#0288D1' },
+        { el: 'rect', x: 0, y: 0, w: 500, h: 375, fill: '#0277BD', opacity: 0.3 },
+        { el: 'rect', x: 0, y: 310, w: 500, h: 65, fill: '#01579B', opacity: 0.5 },
+        { el: 'rect', x: 0, y: 330, w: 500, h: 45, fill: '#004D40', opacity: 0.3 },
+        { el: 'polygon', pts: '40,375 70,305 100,375', fill: '#26C6DA', opacity: 0.25 },
+        { el: 'polygon', pts: '140,375 170,295 200,375', fill: '#26C6DA', opacity: 0.25 },
+        { el: 'polygon', pts: '280,375 310,310 340,375', fill: '#26C6DA', opacity: 0.25 },
+        { el: 'polygon', pts: '400,375 430,300 460,375', fill: '#26C6DA', opacity: 0.25 },
+        { el: 'ellipse', cx: 160, cy: 210, rx: 55, ry: 28, fill: '#FF7043' },
+        { el: 'circle', cx: 125, cy: 205, r: 6, fill: '#FFF' },
+        { el: 'circle', cx: 118, cy: 210, r: 3, fill: '#212121' },
+        { el: 'polygon', pts: '200,200 230,195 200,215', fill: '#FF7043' },
+        { el: 'polygon', pts: '200,210 225,210 200,220', fill: '#FF7043' },
+        { el: 'ellipse', cx: 340, cy: 240, rx: 40, ry: 20, fill: '#CE93D8' },
+        { el: 'circle', cx: 315, cy: 235, r: 5, fill: '#FFF' },
+        { el: 'circle', cx: 310, cy: 240, r: 2.5, fill: '#212121' },
+        { el: 'path', d: 'M375,235 Q385,220 395,235 Q395,250 375,245', fill: '#CE93D8' },
+        { el: 'ellipse', cx: 430, cy: 140, rx: 35, ry: 18, fill: '#4DD0E1' },
+        { el: 'circle', cx: 408, cy: 136, r: 4, fill: '#FFF' },
+        { el: 'circle', cx: 404, cy: 140, r: 2, fill: '#212121' },
+        { el: 'rect', x: 35, y: 185, w: 7, h: 120, fill: '#2E7D32', rx: 2 },
+        { el: 'ellipse', cx: 38, cy: 185, rx: 10, ry: 6, fill: '#43A047' },
+        { el: 'ellipse', cx: 38, cy: 205, rx: 8, ry: 5, fill: '#66BB6A' },
+        { el: 'rect', x: 455, y: 195, w: 7, h: 110, fill: '#2E7D32', rx: 2 },
+        { el: 'ellipse', cx: 458, cy: 195, rx: 10, ry: 6, fill: '#43A047' },
+        { el: 'ellipse', cx: 458, cy: 215, rx: 8, ry: 5, fill: '#66BB6A' },
+        { el: 'rect', x: 215, y: 170, w: 5, h: 90, fill: '#2E7D32', rx: 2 },
+        { el: 'ellipse', cx: 217, cy: 170, rx: 9, ry: 5, fill: '#43A047' },
+        { el: 'star', cx: 60, cy: 315, r: 10, fill: '#FFD54F' },
+        { el: 'circle', cx: 460, cy: 300, r: 9, fill: '#FFB74D' },
+        { el: 'circle', cx: 75, cy: 120, r: 7, fill: '#B2EBF2', opacity: 0.5 },
+        { el: 'circle', cx: 110, cy: 95, r: 5, fill: '#B2EBF2', opacity: 0.4 },
+        { el: 'circle', cx: 290, cy: 110, r: 6, fill: '#B2EBF2', opacity: 0.5 },
+        { el: 'circle', cx: 260, cy: 85, r: 4, fill: '#B2EBF2', opacity: 0.4 },
+        { el: 'circle', cx: 370, cy: 90, r: 5, fill: '#B2EBF2', opacity: 0.4 },
+        { el: 'circle', cx: 480, cy: 105, r: 4, fill: '#B2EBF2', opacity: 0.4 },
+        { el: 'star', cx: 130, cy: 160, r: 6, fill: '#FFF9C4', opacity: 0.4 },
+        { el: 'star', cx: 380, cy: 185, r: 5, fill: '#FFF9C4', opacity: 0.3 },
+      ],
+      diffs: [
+        { idx: 8, attrs: { fill: '#E53935' }, area: [105, 182, 110, 56] },
+        { idx: 13, attrs: { fill: '#7B1FA2' }, area: [300, 220, 80, 40] },
+        { idx: 20, attrs: { h: 60 }, area: [33, 245, 11, 60] },
+        { idx: 28, attrs: { fill: '#FF6F00' }, area: [50, 302, 20, 26] },
+        { idx: 30, attrs: { r: 12 }, area: [69, 113, 14, 14] },
+      ]
+    },
+    // ─── Scene 3: 外太空 ───
+    {
+      elements: [
+        { el: 'rect', x: 0, y: 0, w: 500, h: 375, fill: '#0D1B2A' },
+        { el: 'rect', x: 0, y: 0, w: 500, h: 375, fill: '#1B2838', opacity: 0.5 },
+        { el: 'circle', cx: 430, cy: 60, r: 32, fill: '#FFF9C4' },
+        { el: 'circle', cx: 430, cy: 60, r: 27, fill: '#FFE082' },
+        { el: 'circle', cx: 418, cy: 50, r: 6, fill: '#FFF9C4', opacity: 0.8 },
+        { el: 'circle', cx: 445, cy: 55, r: 4, fill: '#FFE082', opacity: 0.6 },
+        { el: 'circle', cx: 50, cy: 30, r: 2.5, fill: '#FFF', opacity: 0.9 },
+        { el: 'circle', cx: 130, cy: 20, r: 2, fill: '#FFF', opacity: 0.7 },
+        { el: 'circle', cx: 200, cy: 45, r: 2.5, fill: '#FFF', opacity: 0.8 },
+        { el: 'circle', cx: 280, cy: 25, r: 2, fill: '#FFF', opacity: 0.6 },
+        { el: 'circle', cx: 340, cy: 40, r: 1.5, fill: '#FFF', opacity: 0.7 },
+        { el: 'circle', cx: 370, cy: 20, r: 2, fill: '#FFF', opacity: 0.5 },
+        { el: 'circle', cx: 90, cy: 65, r: 1.5, fill: '#FFF', opacity: 0.6 },
+        { el: 'circle', cx: 160, cy: 80, r: 2, fill: '#FFF', opacity: 0.5 },
+        { el: 'circle', cx: 480, cy: 35, r: 1.5, fill: '#FFF', opacity: 0.6 },
+        { el: 'star', cx: 60, cy: 110, r: 4, fill: '#FFF', opacity: 0.6 },
+        { el: 'star', cx: 320, cy: 95, r: 3, fill: '#FFF', opacity: 0.5 },
+        { el: 'star', cx: 250, cy: 60, r: 3.5, fill: '#FFF', opacity: 0.6 },
+        { el: 'rect', x: 210, y: 195, w: 75, h: 85, fill: '#EF5350', rx: 6 },
+        { el: 'polygon', pts: '210,215 178,205 210,235', fill: '#EF5350' },
+        { el: 'polygon', pts: '285,215 318,205 285,235', fill: '#EF5350' },
+        { el: 'polygon', pts: '232,280 262,280 257,310 237,310', fill: '#E53935' },
+        { el: 'circle', cx: 237, cy: 230, r: 9, fill: '#81D4FA' },
+        { el: 'circle', cx: 258, cy: 230, r: 9, fill: '#81D4FA' },
+        { el: 'circle', cx: 237, cy: 230, r: 4, fill: '#0277BD' },
+        { el: 'circle', cx: 258, cy: 230, r: 4, fill: '#0277BD' },
+        { el: 'circle', cx: 250, cy: 250, r: 3, fill: '#EF5350' },
+        { el: 'ellipse', cx: 100, cy: 195, rx: 35, ry: 35, fill: '#7E57C2' },
+        { el: 'line', x1: 72, y1: 178, x2: 128, y2: 168, stroke: '#B39DDB', sw: 3.5, opacity: 0.5 },
+        { el: 'line', x1: 68, y1: 188, x2: 132, y2: 180, stroke: '#B39DDB', sw: 3, opacity: 0.4 },
+        { el: 'ellipse', cx: 380, cy: 270, rx: 28, ry: 28, fill: '#43A047' },
+        { el: 'circle', cx: 392, cy: 258, r: 3, fill: '#FFF' },
+        { el: 'circle', cx: 372, cy: 272, r: 2, fill: '#FFF' },
+        { el: 'circle', cx: 385, cy: 280, r: 2, fill: '#FFF' },
+        { el: 'circle', cx: 160, cy: 305, r: 22, fill: '#FF7043' },
+        { el: 'circle', cx: 160, cy: 305, r: 15, fill: '#E64A19' },
+        { el: 'circle', cx: 145, cy: 298, r: 3, fill: '#FFE082' },
+        { el: 'circle', cx: 170, cy: 312, r: 2, fill: '#FFE082' },
+        { el: 'circle', cx: 110, cy: 320, r: 10, fill: '#FFCA28' },
+        { el: 'circle', cx: 118, cy: 315, r: 3, fill: '#FFE082', opacity: 0.7 },
+        { el: 'star', cx: 300, cy: 330, r: 6, fill: '#FFCA28', opacity: 0.5 },
+        { el: 'star', cx: 50, cy: 290, r: 5, fill: '#FFCA28', opacity: 0.4 },
+      ],
+      diffs: [
+        { idx: 2, attrs: { fill: '#FFAB91' }, area: [398, 28, 64, 64] },
+        { idx: 18, attrs: { fill: '#42A5F5' }, area: [210, 195, 75, 85] },
+        { idx: 27, attrs: { rx: 25, ry: 25 }, area: [65, 160, 70, 70] },
+        { idx: 30, attrs: { fill: '#FF7043' }, area: [352, 242, 56, 56] },
+        { idx: 34, attrs: { r: 12 }, area: [148, 298, 24, 24] },
+      ]
+    },
+    // ─── Scene 4: 動物園 ───
+    {
+      elements: [
+        { el: 'rect', x: 0, y: 0, w: 500, h: 375, fill: '#B3E5FC' },
+        { el: 'rect', x: 0, y: 255, w: 500, h: 120, fill: '#A5D6A7' },
+        { el: 'rect', x: 0, y: 270, w: 500, h: 4, fill: '#81C784', opacity: 0.5 },
+        { el: 'circle', cx: 440, cy: 45, r: 28, fill: '#FFF176' },
+        { el: 'rect', x: 10, y: 240, w: 480, h: 6, fill: '#8D6E63', rx: 2 },
+        { el: 'line', x1: 15, y1: 240, x2: 15, y2: 218, stroke: '#8D6E63', sw: 3, opacity: 0.6 },
+        { el: 'line', x1: 60, y1: 240, x2: 60, y2: 218, stroke: '#8D6E63', sw: 3, opacity: 0.6 },
+        { el: 'line', x1: 105, y1: 240, x2: 105, y2: 218, stroke: '#8D6E63', sw: 3, opacity: 0.6 },
+        { el: 'line', x1: 150, y1: 240, x2: 150, y2: 218, stroke: '#8D6E63', sw: 3, opacity: 0.6 },
+        { el: 'line', x1: 195, y1: 240, x2: 195, y2: 218, stroke: '#8D6E63', sw: 3, opacity: 0.6 },
+        { el: 'line', x1: 340, y1: 240, x2: 340, y2: 218, stroke: '#8D6E63', sw: 3, opacity: 0.6 },
+        { el: 'line', x1: 385, y1: 240, x2: 385, y2: 218, stroke: '#8D6E63', sw: 3, opacity: 0.6 },
+        { el: 'line', x1: 430, y1: 240, x2: 430, y2: 218, stroke: '#8D6E63', sw: 3, opacity: 0.6 },
+        { el: 'line', x1: 475, y1: 240, x2: 475, y2: 218, stroke: '#8D6E63', sw: 3, opacity: 0.6 },
+        { el: 'rect', x: 240, y: 218, w: 60, h: 22, fill: '#fff', rx: 2 },
+        { el: 'rect', x: 240, y: 218, w: 60, h: 22, fill: 'none', stroke: '#8D6E63', sw: 2, rx: 2 },
+        { el: 'text', x: 270, y: 233, txt: '入口', fs: 10, fill: '#5D4037', ta: 'middle' },
+        { el: 'ellipse', cx: 190, cy: 290, rx: 30, ry: 20, fill: '#BDBDBD' },
+        { el: 'ellipse', cx: 175, cy: 280, rx: 22, ry: 18, fill: '#9E9E9E' },
+        { el: 'circle', cx: 160, cy: 260, r: 12, fill: '#9E9E9E' },
+        { el: 'line', x1: 160, y1: 270, x2: 155, y2: 285, stroke: '#9E9E9E', sw: 4, strokeLinecap: 'round' },
+        { el: 'line', x1: 160, y1: 270, x2: 165, y2: 285, stroke: '#9E9E9E', sw: 4, strokeLinecap: 'round' },
+        { el: 'circle', cx: 155, cy: 257, r: 2, fill: '#212121' },
+        { el: 'circle', cx: 165, cy: 257, r: 2, fill: '#212121' },
+        { el: 'path', d: 'M155,262 Q160,265 165,262', fill: 'none', stroke: '#212121', sw: 1.5 },
+        { el: 'ellipse', cx: 310, cy: 295, rx: 25, ry: 18, fill: '#FF8A65' },
+        { el: 'circle', cx: 310, cy: 275, r: 14, fill: '#FF8A65' },
+        { el: 'polygon', pts: '300,263 298,272 306,268', fill: '#FF8A65' },
+        { el: 'polygon', pts: '320,263 322,272 314,268', fill: '#FF8A65' },
+        { el: 'circle', cx: 305, cy: 272, r: 2, fill: '#212121' },
+        { el: 'circle', cx: 315, cy: 272, r: 2, fill: '#212121' },
+        { el: 'circle', cx: 310, cy: 277, r: 2.5, fill: '#FF7043' },
+        { el: 'rect', x: 295, y: 288, w: 30, h: 15, rx: 3, fill: '#FF8A65' },
+        { el: 'rect', x: 65, y: 285, w: 45, h: 25, fill: '#FFD54F', rx: 4 },
+        { el: 'ellipse', cx: 87, cy: 282, rx: 18, ry: 12, fill: '#FFC107' },
+        { el: 'circle', cx: 87, cy: 280, r: 10, fill: '#FFB300' },
+        { el: 'circle', cx: 87, cy: 280, r: 6, fill: '#FFD54F' },
+        { el: 'circle', cx: 83, cy: 277, r: 1.5, fill: '#212121' },
+        { el: 'circle', cx: 91, cy: 277, r: 1.5, fill: '#212121' },
+        { el: 'rect', x: 400, y: 278, w: 50, h: 32, fill: '#A1887F', rx: 3 },
+        { el: 'ellipse', cx: 425, cy: 275, rx: 20, ry: 14, fill: '#8D6E63' },
+        { el: 'circle', cx: 425, cy: 270, r: 10, fill: '#8D6E63' },
+        { el: 'ellipse', cx: 418, cy: 268, rx: 4, ry: 3, fill: '#5D4037' },
+        { el: 'ellipse', cx: 432, cy: 268, rx: 4, ry: 3, fill: '#5D4037' },
+        { el: 'circle', cx: 425, cy: 272, r: 2, fill: '#212121' },
+      ],
+      diffs: [
+        { idx: 1, attrs: { fill: '#81C784' }, area: [0, 255, 500, 120] },
+        { idx: 17, attrs: { fill: '#90A4AE' }, area: [160, 270, 60, 40] },
+        { idx: 26, attrs: { fill: '#EF5350' }, area: [285, 245, 50, 70] },
+        { idx: 33, attrs: { fill: '#FFF176' }, area: [60, 270, 55, 40] },
+        { idx: 39, attrs: { fill: '#78909C' }, area: [395, 268, 60, 42] },
+      ]
+    },
+    // ─── Scene 5: 城市街道 ───
+    {
+      elements: [
+        { el: 'rect', x: 0, y: 0, w: 500, h: 375, fill: '#90CAF9' },
+        { el: 'rect', x: 0, y: 0, w: 500, h: 375, fill: '#E3F2FD', opacity: 0.3 },
+        { el: 'rect', x: 0, y: 280, w: 500, h: 95, fill: '#78909C' },
+        { el: 'rect', x: 0, y: 285, w: 500, h: 4, fill: '#90A4AE' },
+        { el: 'circle', cx: 460, cy: 50, r: 22, fill: '#FFF59D' },
+        { el: 'circle', cx: 460, cy: 50, r: 22, fill: 'none', stroke: '#FFF59D', sw: 2, opacity: 0.4, dash: '4,3' },
+        { el: 'rect', x: 20, y: 140, w: 70, h: 145, fill: '#64B5F6' },
+        { el: 'rect', x: 30, y: 160, w: 16, h: 16, fill: '#BBDEFB' },
+        { el: 'rect', x: 30, y: 185, w: 16, h: 16, fill: '#BBDEFB' },
+        { el: 'rect', x: 64, y: 160, w: 16, h: 16, fill: '#BBDEFB' },
+        { el: 'rect', x: 64, y: 185, w: 16, h: 16, fill: '#BBDEFB' },
+        { el: 'polygon', pts: '10,140 55,105 100,140', fill: '#546E7A' },
+        { el: 'rect', x: 110, y: 100, w: 80, h: 185, fill: '#FFB74D' },
+        { el: 'rect', x: 120, y: 120, w: 20, h: 20, fill: '#FFF9C4' },
+        { el: 'rect', x: 160, y: 120, w: 20, h: 20, fill: '#FFF9C4' },
+        { el: 'rect', x: 120, y: 150, w: 20, h: 20, fill: '#FFF9C4' },
+        { el: 'rect', x: 160, y: 150, w: 20, h: 20, fill: '#FFF9C4' },
+        { el: 'rect', x: 120, y: 180, w: 60, h: 30, fill: '#8D6E63', rx: 2 },
+        { el: 'polygon', pts: '100,100 150,60 200,100', fill: '#BF360C' },
+        { el: 'rect', x: 210, y: 160, w: 55, h: 125, fill: '#81C784' },
+        { el: 'rect', x: 220, y: 175, w: 14, h: 14, fill: '#C8E6C9' },
+        { el: 'rect', x: 241, y: 175, w: 14, h: 14, fill: '#C8E6C9' },
+        { el: 'rect', x: 220, y: 200, w: 14, h: 14, fill: '#C8E6C9' },
+        { el: 'rect', x: 241, y: 200, w: 14, h: 14, fill: '#C8E6C9' },
+        { el: 'polygon', pts: '205,160 237,120 270,160', fill: '#388E3C' },
+        { el: 'rect', x: 290, y: 130, w: 65, h: 155, fill: '#CE93D8' },
+        { el: 'rect', x: 300, y: 145, w: 16, h: 16, fill: '#E1BEE7' },
+        { el: 'rect', x: 330, y: 145, w: 16, h: 16, fill: '#E1BEE7' },
+        { el: 'rect', x: 300, y: 170, w: 16, h: 16, fill: '#E1BEE7' },
+        { el: 'rect', x: 330, y: 170, w: 16, h: 16, fill: '#E1BEE7' },
+        { el: 'rect', x: 300, y: 195, w: 16, h: 16, fill: '#E1BEE7' },
+        { el: 'rect', x: 330, y: 195, w: 16, h: 16, fill: '#E1BEE7' },
+        { el: 'polygon', pts: '285,130 322,90 360,130', fill: '#6A1B9A' },
+        { el: 'rect', x: 380, y: 180, w: 55, h: 105, fill: '#EF9A9A' },
+        { el: 'rect', x: 390, y: 195, w: 14, h: 14, fill: '#FFCDD2' },
+        { el: 'rect', x: 411, y: 195, w: 14, h: 14, fill: '#FFCDD2' },
+        { el: 'rect', x: 390, y: 220, w: 14, h: 14, fill: '#FFCDD2' },
+        { el: 'rect', x: 411, y: 220, w: 14, h: 14, fill: '#FFCDD2' },
+        { el: 'polygon', pts: '375,180 407,140 440,180', fill: '#C62828' },
+        { el: 'rect', x: 155, y: 295, w: 60, h: 28, fill: '#E53935', rx: 6 },
+        { el: 'rect', x: 155, y: 295, w: 60, h: 14, fill: '#FFF9C4', rx: 6 },
+        { el: 'circle', cx: 170, cy: 323, r: 6, fill: '#212121' },
+        { el: 'circle', cx: 200, cy: 323, r: 6, fill: '#212121' },
+        { el: 'rect', x: 320, y: 292, w: 50, h: 26, fill: '#2196F3', rx: 5 },
+        { el: 'rect', x: 320, y: 292, w: 50, h: 12, fill: '#BBDEFB', rx: 5 },
+        { el: 'circle', cx: 333, cy: 318, r: 5, fill: '#212121' },
+        { el: 'circle', cx: 357, cy: 318, r: 5, fill: '#212121' },
+        { el: 'rect', x: 250, y: 295, w: 30, h: 18, fill: '#FF9800', rx: 3 },
+        { el: 'line', x1: 265, y1: 295, x2: 265, y2: 285, stroke: '#FF9800', sw: 3, strokeLinecap: 'round' },
+        { el: 'circle', cx: 260, cy: 313, r: 3, fill: '#212121' },
+        { el: 'circle', cx: 270, cy: 313, r: 3, fill: '#212121' },
+        { el: 'rect', x: 130, y: 303, w: 10, h: 3, fill: '#FFF' },
+        { el: 'rect', x: 180, y: 303, w: 10, h: 3, fill: '#FFF' },
+        { el: 'rect', x: 345, y: 300, w: 8, h: 3, fill: '#FFF' },
+        { el: 'rect', x: 370, y: 300, w: 8, h: 3, fill: '#FFF' },
+      ],
+      diffs: [
+        { idx: 11, attrs: { fill: '#37474F' }, area: [10, 105, 90, 35] },
+        { idx: 24, attrs: { fill: '#66BB6A' }, area: [205, 120, 65, 40] },
+        { idx: 33, attrs: { fill: '#42A5F5' }, area: [285, 90, 75, 40] },
+        { idx: 45, attrs: { fill: '#4CAF50' }, area: [315, 282, 60, 36] },
+        { idx: 46, attrs: { fill: '#4CAF50' }, area: [245, 290, 40, 26] },
+      ]
+    },
+  ];
+
+  let currentLevel = 0;
+  let found = new Set();
+  let sceneWidth = 500, sceneHeight = 375;
+
+  function speak(text, lang='zh-TW') {
+    if (!window.speechSynthesis) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang; u.rate = 0.85; u.pitch = 1.15;
+    window.speechSynthesis.speak(u);
+  }
+
+  function celebrate() {
+    const colors = ['#ffa726','#ff5722','#ffeb3b','#4caf50','#2196f3','#9c27b0'];
+    for (let i = 0; i < 30; i++) {
+      const el = document.createElement('div');
+      el.className = 'confetti-piece';
+      el.style.left = Math.random() * 100 + 'vw';
+      el.style.top = Math.random() * 60 + 20 + 'vh';
+      el.style.background = colors[Math.floor(Math.random() * colors.length)];
+      el.style.width = (6 + Math.random() * 8) + 'px';
+      el.style.height = (6 + Math.random() * 8) + 'px';
+      el.style.animationDuration = (1 + Math.random()) + 's';
+      el.style.animationDelay = (Math.random() * 0.5) + 's';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 2500);
+    }
+  }
+
+  function buildSvg(svgEl, elements, diffs) {
+    const ns = 'http://www.w3.org/2000/svg';
+    svgEl.innerHTML = '';
+
+    elements.forEach((el, idx) => {
+      const diff = diffs.find(d => d.idx === idx);
+      const attrs = diff ? { ...el, ...diff.attrs } : el;
+      const g = document.createElementNS(ns, 'g');
+
+      switch (el.el) {
+        case 'rect': {
+          const r = document.createElementNS(ns, 'rect');
+          r.setAttribute('x', attrs.x); r.setAttribute('y', attrs.y);
+          r.setAttribute('width', attrs.w); r.setAttribute('height', attrs.h);
+          r.setAttribute('fill', attrs.fill);
+          if (attrs.rx) r.setAttribute('rx', attrs.rx);
+          if (attrs.opacity !== undefined) r.setAttribute('opacity', attrs.opacity);
+          if (attrs.stroke) r.setAttribute('stroke', attrs.stroke);
+          if (attrs.sw) r.setAttribute('stroke-width', attrs.sw);
+          if (attrs.dash) r.setAttribute('stroke-dasharray', attrs.dash);
+          g.appendChild(r);
+          break;
+        }
+        case 'circle': {
+          const c = document.createElementNS(ns, 'circle');
+          c.setAttribute('cx', attrs.cx); c.setAttribute('cy', attrs.cy);
+          c.setAttribute('r', attrs.r); c.setAttribute('fill', attrs.fill);
+          if (attrs.opacity !== undefined) c.setAttribute('opacity', attrs.opacity);
+          if (attrs.stroke) c.setAttribute('stroke', attrs.stroke);
+          if (attrs.sw) c.setAttribute('stroke-width', attrs.sw);
+          if (attrs.dash) c.setAttribute('stroke-dasharray', attrs.dash);
+          g.appendChild(c);
+          break;
+        }
+        case 'ellipse': {
+          const e = document.createElementNS(ns, 'ellipse');
+          e.setAttribute('cx', attrs.cx); e.setAttribute('cy', attrs.cy);
+          e.setAttribute('rx', attrs.rx); e.setAttribute('ry', attrs.ry);
+          e.setAttribute('fill', attrs.fill);
+          if (attrs.opacity !== undefined) e.setAttribute('opacity', attrs.opacity);
+          g.appendChild(e);
+          break;
+        }
+        case 'polygon': {
+          const p = document.createElementNS(ns, 'polygon');
+          p.setAttribute('points', attrs.pts);
+          p.setAttribute('fill', attrs.fill);
+          if (attrs.opacity !== undefined) p.setAttribute('opacity', attrs.opacity);
+          g.appendChild(p);
+          break;
+        }
+        case 'line': {
+          const l = document.createElementNS(ns, 'line');
+          l.setAttribute('x1', attrs.x1); l.setAttribute('y1', attrs.y1);
+          l.setAttribute('x2', attrs.x2); l.setAttribute('y2', attrs.y2);
+          l.setAttribute('stroke', attrs.stroke || '#000');
+          l.setAttribute('stroke-width', attrs.sw || 2);
+          if (attrs.opacity !== undefined) l.setAttribute('opacity', attrs.opacity);
+          g.appendChild(l);
+          break;
+        }
+        case 'star': {
+          // Draw a star polygon
+          const cx = attrs.cx, cy = attrs.cy, r = attrs.r;
+          let pts = '';
+          for (let i = 0; i < 5; i++) {
+            const outerAngle = -Math.PI / 2 + (i * 2 * Math.PI / 5);
+            const innerAngle = outerAngle + Math.PI / 5;
+            pts += `${cx + r * Math.cos(outerAngle)},${cy + r * Math.sin(outerAngle)} `;
+            pts += `${cx + r * 0.4 * Math.cos(innerAngle)},${cy + r * 0.4 * Math.sin(innerAngle)} `;
+          }
+          const star = document.createElementNS(ns, 'polygon');
+          star.setAttribute('points', pts.trim());
+          star.setAttribute('fill', attrs.fill);
+          g.appendChild(star);
+          break;
+        }
+      }
+      svgEl.appendChild(g);
+    });
+  }
+
+  function buildOverlays(container, diffs, svgEl) {
+    container.innerHTML = '';
+    const svgRect = svgEl.getBoundingClientRect();
+    const scaleX = svgRect.width / sceneWidth;
+    const scaleY = svgRect.height / sceneHeight;
+    const parentRect = container.parentElement.getBoundingClientRect();
+
+    diffs.forEach((diff, i) => {
+      const [x, y, w, h] = diff.area;
+      const overlay = document.createElement('div');
+      overlay.className = 'diff-overlay';
+      overlay.style.left = (x * scaleX) + 'px';
+      overlay.style.top = (y * scaleY) + 'px';
+      overlay.style.width = (w * scaleX) + 'px';
+      overlay.style.height = (h * scaleY) + 'px';
+      overlay.dataset.idx = i;
+      overlay.addEventListener('click', (e) => {
+        e.stopPropagation();
+        checkDiff(overlay, i);
+      });
+      container.appendChild(overlay);
+    });
+  }
+
+  function checkDiff(el, idx) {
+    if (found.has(idx)) return;
+    found.add(idx);
+    el.classList.add('found');
+    document.getElementById('foundCount').textContent = found.size;
+    const num = found.size;
+    document.getElementById('msg').textContent = `✅ 找到第 ${num} 個！` + (num < 5 ? ' 繼續找～' : '');
+    speak('找到了');
+    if (num === 5) {
+      document.getElementById('msg').textContent = '🎉🎉 全部找到！好厲害！ 🎉🎉';
+      document.getElementById('msg').className = 'msg celebrate';
+      speak('全部找到！');
+      celebrate();
+    }
+  }
+
+  function nextLevel() {
+    currentLevel = (currentLevel + 1) % SCENES.length;
+    found = new Set();
+    document.getElementById('foundCount').textContent = '0';
+    document.getElementById('totalDiff').textContent = '5';
+    document.getElementById('levelNum').textContent = currentLevel + 1;
+    const msg = document.getElementById('msg');
+    msg.textContent = '兩幅圖有 5 個不同之處，在 B 圖上點出來！';
+    msg.className = 'msg';
+
+    const scene = SCENES[currentLevel];
+    const sceneA = document.getElementById('sceneA');
+    const sceneB = document.getElementById('sceneB');
+
+    buildSvg(sceneA, scene.elements, []);
+    buildSvg(sceneB, scene.elements, scene.diffs);
+
+    const overlays = document.getElementById('diffOverlays');
+    const svgEl = sceneB;
+    // Use ResizeObserver to re-calculate overlay positions on resize
+    const rebuild = () => buildOverlays(overlays, scene.diffs, svgEl);
+    rebuild();
+
+    // Rebuild on resize
+    if (window._resizeObserver) window._resizeObserver.disconnect();
+    window._resizeObserver = new ResizeObserver(rebuild);
+    window._resizeObserver.observe(svgEl);
+  }
+
+  nextLevel();
+</script>
+</body>
+</html>

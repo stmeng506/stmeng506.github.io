@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>📝 課程心得 - 幼兒遊戲樂園</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', 'Noto Sans TC', 'Comic Sans MS', sans-serif;
+    background: linear-gradient(135deg, #fce4ec, #e8f5e9, #e3f2fd);
+    min-height: 100vh; padding: 20px;
+  }
+  .container { max-width: 700px; margin: 0 auto; }
+  .top-bar {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;
+  }
+  .top-bar a {
+    text-decoration: none; background: #78909c; color: #fff; padding: 8px 16px;
+    border-radius: 12px; font-weight: bold; font-size: 0.9em;
+  }
+  h1 { text-align: center; font-size: 2em; color: #37474f; }
+
+  .paper {
+    background: #fff; border-radius: 24px; padding: 32px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.1);
+    line-height: 1.8; font-size: 1.05em; color: #333;
+  }
+  .paper p { margin: 18px 0; }
+  .paper h2 {
+    font-size: 1.3em; color: #ff6f00; margin: 24px 0 10px;
+    padding-bottom: 4px; border-bottom: 3px solid #ffe0b2;
+  }
+  .paper h2:first-of-type { margin-top: 0; }
+  .paper ul { padding-left: 24px; margin: 8px 0; }
+  .paper li { margin: 6px 0; }
+
+  .footer {
+    text-align: center; margin-top: 20px; color: #999; font-size: 0.9em;
+  }
+
+  @media (max-width: 450px) {
+    .paper { padding: 20px; font-size: 0.95em; }
+    h1 { font-size: 1.5em; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="top-bar">
+    <a href="index.html">🏠 回主頁</a>
+    <h1>📝 課程心得</h1>
+    <span></span>
+  </div>
+  <div class="paper" contenteditable="true" spellcheck="false">
+    <p>這堂「網際網路與 AI 的應用」聽起來很酷，看起來好像可以學怎麼用 AI，沒想到期末真的自己用 OpenCode 做出了一個幼兒互動學習網站，真的超級有成就感！</p>
+
+    <p>這堂課最棒的地方是，老師不是只講理論，而是直接教我們怎麼把 AI 工具用在實務上。像我這次做幼兒網頁，最大的罩門就是我根本不會畫畫。好在課堂上有教怎麼用 AI 繪圖軟體，我只要輸入一些關鍵字，AI 就幫我生出一堆超可愛、顏色很亮、風格又很統一的卡通動物和水果。網頁的視覺瞬間變得很有質感，再也不用上網辛苦找圖、還怕侵權。</p>
+
+    <p>另外，在用 OpenCode 寫遊戲邏輯的時候，因為我是做「記憶配對卡牌」和類似「打地鼠」的戳泡泡遊戲，很多 JavaScript 的陣列跟隨機出現的語法我常常卡住。這時候課堂學到的 AI 程式輔助就派上用場了！我直接把卡住的 Code 丟給 AI 幫我檢查，它不但幫我找出 bug，還教我怎麼精簡程式碼，開發速度直接快了兩三倍。</p>
+
+    <p>不過，做這個網站最有趣的發現是，AI 雖然可以幫我畫圖、寫程式，但「要怎麼設計」還是得靠我們自己的人腦。因為是做給 3-6 歲小小朋友玩的，我特別注意到課堂上講的使用者體驗。小朋友看不懂字、手滑鼠也點不準，所以我請 AI 幫我寫程式時，特別把按鈕的點擊範圍（Hitbox）放大好幾倍，而且把所有會讓人緊張的倒數計時、扣分和 Game Over 通通拿掉。配對錯了就只是溫和地彈回去，答對了就用 OpenCode 觸發滿天星星的特效和讚美聲音。看著最後做出來的成品真的超療癒。</p>
+
+    <p>總結來說，這堂課真的讓我大開眼界。以前覺得一個人要包辦網頁設計和寫程式根本是不可能任務，但現在學會跟 AI 協作之後，發現只要有想法，AI 就能幫你把實作的門檻降到最低。這堂課學到的東西真的很實用，之後如果要做其他專案或網頁，我絕對會繼續把這些 AI 工具拿出來用！</p>
+  </div>
+  <div class="footer">💖 2026 幼兒遊戲樂園</div>
+</div>
+</body>
+</html>

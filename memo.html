@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🧠 記憶翻牌 - 幼兒遊戲樂園</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', 'Comic Sans MS', sans-serif;
+    background: linear-gradient(135deg, #fce4ec, #ffccbc);
+    min-height: 100vh; padding: 16px;
+  }
+  .container { max-width: 500px; margin: 0 auto; }
+  .top-bar {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;
+  }
+  .top-bar a {
+    text-decoration: none; background: #ff7043; color: #fff; padding: 8px 16px;
+    border-radius: 12px; font-weight: bold; font-size: 0.9em;
+  }
+  h1 { text-align: center; font-size: 1.6em; color: #d84315; }
+  .stats {
+    display: flex; gap: 16px; justify-content: center; margin: 10px 0;
+    font-size: 1.1em; color: #555;
+  }
+  .stats span { background: #fff; padding: 4px 14px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+  .grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+    margin: 10px 0;
+  }
+  .card {
+    aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+    font-size: 2.8em; border-radius: 16px; cursor: pointer;
+    background: linear-gradient(145deg, #ff8a65, #ff7043);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2); user-select: none;
+    transition: all 0.25s;
+  }
+  .card.flipped { background: #fff3e0; transform: rotateY(360deg); }
+  .card.matched { background: #c8e6c9; cursor: default; opacity: 0.6; transform: scale(0.92); }
+  .card:active:not(.flipped):not(.matched) { transform: scale(0.9); }
+
+  .controls { text-align: center; margin-top: 12px; }
+  .controls button, .controls select {
+    padding: 10px 22px; font-size: 1em; font-weight: bold;
+    border: none; border-radius: 14px; cursor: pointer; margin: 4px;
+  }
+  .btn-reset { background: #ffca28; }
+  .btn-reset:hover { transform: scale(1.05); }
+  .btn-level { background: #ce93d8; color: #fff; }
+  .btn-level:hover { transform: scale(1.05); }
+
+  .msg {
+    text-align: center; margin: 10px 0; font-size: 1.2em; min-height: 1.8em; color: #555;
+  }
+  .msg.celebrate { color: #e91e63; animation: pop 0.5s ease; }
+
+  @keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.15); } 100% { transform: scale(1); } }
+  @keyframes confetti {
+    0% { transform: translateY(0) rotate(0); opacity: 1; }
+    100% { transform: translateY(-120px) rotate(720deg); opacity: 0; }
+  }
+  @keyframes floatUp {
+    0% { transform: translateY(0) scale(0.5); opacity: 0; }
+    20% { opacity: 1; transform: translateY(-20px) scale(1.2); }
+    100% { transform: translateY(-300px) scale(0.8); opacity: 0; }
+  }
+  @keyframes pulseGlow {
+    0%, 100% { transform: scale(1); text-shadow: 0 0 20px #ff0; }
+    50% { transform: scale(1.08); text-shadow: 0 0 40px #ff0, 0 0 80px #f0f; }
+  }
+  @keyframes slideDown {
+    0% { transform: translateY(-80px); opacity: 0; }
+    100% { transform: translateY(0); opacity: 1; }
+  }
+  .confetti-piece {
+    position: fixed; width: 10px; height: 10px; border-radius: 50%;
+    animation: confetti 1.5s ease-out forwards; pointer-events: none; z-index: 999;
+  }
+  .celebration-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(0,0,0,0.55);
+    display: none; align-items: center; justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .celebration-overlay.show { display: flex; }
+  .celebration-box {
+    background: linear-gradient(135deg, #fff9c4, #fff176);
+    border-radius: 32px; padding: 40px 50px; text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    animation: slideDown 0.6s ease-out;
+    max-width: 90vw;
+  }
+  .celebration-box h2 {
+    font-size: 2.4em; color: #e65100; margin: 0 0 8px;
+    animation: pulseGlow 1.5s ease-in-out infinite;
+  }
+  .celebration-box .sub {
+    font-size: 1.2em; color: #795548; margin-bottom: 18px;
+  }
+  .celebration-box .emoji-row {
+    font-size: 2.8em; margin: 10px 0; display: flex; justify-content: center; gap: 12px;
+  }
+  .celebration-box .emoji-row span {
+    animation: floatUp 2s ease-out forwards;
+  }
+  .celebration-box .emoji-row span:nth-child(2) { animation-delay: 0.2s; }
+  .celebration-box .emoji-row span:nth-child(3) { animation-delay: 0.4s; }
+  .celebration-box .emoji-row span:nth-child(4) { animation-delay: 0.6s; }
+  .celebration-box .emoji-row span:nth-child(5) { animation-delay: 0.8s; }
+  .celebration-box .stats-row {
+    display: flex; gap: 20px; justify-content: center; margin: 12px 0 18px;
+    font-size: 1em; color: #555;
+  }
+  .celebration-box .stats-row span {
+    background: #fff; padding: 6px 18px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  }
+  .celebration-box button {
+    padding: 14px 40px; font-size: 1.2em; font-weight: bold;
+    border: none; border-radius: 18px; cursor: pointer;
+    background: linear-gradient(135deg, #ff7043, #e64a19);
+    color: #fff; box-shadow: 0 4px 16px rgba(255,112,67,0.4);
+    transition: transform 0.2s;
+  }
+  .celebration-box button:hover { transform: scale(1.06); }
+
+  @media (max-width: 400px) {
+    .grid { gap: 6px; }
+    .card { font-size: 2em; }
+    h1 { font-size: 1.2em; }
+  }
+</style>
+</head>
+<body>
+<div class="celebration-overlay" id="celebrationOverlay">
+  <div class="celebration-box">
+    <h2>🎉 太棒了！ 🎉</h2>
+    <div class="sub">全部翻完啦！你好厲害！</div>
+    <div class="emoji-row" id="celebEmojis"></div>
+    <div class="stats-row">
+      <span>👆 翻牌: <b id="celebFlips">0</b> 次</span>
+      <span>⭐ 配對: <b id="celebPairs">0</b> 對</span>
+    </div>
+    <button onclick="closeCelebration(); initMemo();">🔄 再玩一次</button>
+  </div>
+</div>
+<div class="container">
+  <div class="top-bar">
+    <a href="index.html">🏠 回主頁</a>
+    <h1>🧠 記憶翻牌</h1>
+    <span></span>
+  </div>
+  <div class="stats">
+    <span>❓ 配對: <b id="memoMatchCount">0</b></span>
+    <span>👆 翻牌: <b id="memoFlipCount">0</b></span>
+  </div>
+  <div class="msg" id="memoMsg">翻開兩張一樣的卡片！</div>
+  <div class="grid" id="memoGrid"></div>
+  <div class="controls">
+    <select id="levelSelect" class="btn-level">
+      <option value="6">簡單 (6對)</option>
+      <option value="8" selected>普通 (8對)</option>
+      <option value="10">困難 (10對)</option>
+    </select>
+    <button class="btn-reset" onclick="initMemo()">🔄 重新開始</button>
+  </div>
+</div>
+<script>
+  const ALL_EMOJIS = ['🐶','🐱','🐰','🐼','🐸','🐵','🦊','🐯','🦁','🐮','🐷','🐭','🐹','🐻','🐨','🐙'];
+  let cards = [], flipped = [], locked = false, matched = 0, flipCount = 0;
+  const grid = document.getElementById('memoGrid');
+  const msg = document.getElementById('memoMsg');
+  const matchCount = document.getElementById('memoMatchCount');
+  const flipCountEl = document.getElementById('memoFlipCount');
+
+  function speak(text, lang='zh-TW') {
+    if (!window.speechSynthesis) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang; u.rate = 0.85; u.pitch = 1.15;
+    window.speechSynthesis.speak(u);
+  }
+
+  function playVictoryTune() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const notes = [523, 587, 659, 784, 880, 1047];
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.frequency.value = freq;
+        osc.type = 'sine';
+        gain.gain.setValueAtTime(0.25, ctx.currentTime + i * 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.12 + 0.45);
+        osc.start(ctx.currentTime + i * 0.12);
+        osc.stop(ctx.currentTime + i * 0.12 + 0.45);
+      });
+    } catch(e) {}
+  }
+
+  function celebrate() {
+    const colors = ['#e91e63','#ff5722','#ffeb3b','#4caf50','#2196f3','#9c27b0'];
+    for (let i = 0; i < 30; i++) {
+      const el = document.createElement('div');
+      el.className = 'confetti-piece';
+      el.style.left = Math.random() * 100 + 'vw';
+      el.style.top = Math.random() * 60 + 20 + 'vh';
+      el.style.background = colors[Math.floor(Math.random() * colors.length)];
+      el.style.width = (6 + Math.random() * 8) + 'px';
+      el.style.height = (6 + Math.random() * 8) + 'px';
+      el.style.animationDuration = (1 + Math.random()) + 's';
+      el.style.animationDelay = (Math.random() * 0.5) + 's';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 2500);
+    }
+  }
+
+  function showFullCelebration() {
+    document.getElementById('celebFlips').textContent = flipCount;
+    document.getElementById('celebPairs').textContent = matched / 2;
+    const row = document.getElementById('celebEmojis');
+    row.innerHTML = '';
+    const emojis = ['🌟','⭐','🎉','🎊','💫','🏆'];
+    for (let i = 0; i < 5; i++) {
+      const span = document.createElement('span');
+      span.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+      row.appendChild(span);
+    }
+    document.getElementById('celebrationOverlay').classList.add('show');
+    playVictoryTune();
+    celebrate();
+  }
+
+  function closeCelebration() {
+    document.getElementById('celebrationOverlay').classList.remove('show');
+  }
+
+  function initMemo() {
+    const pairCount = parseInt(document.getElementById('levelSelect').value);
+    matched = 0; flipCount = 0; flipped = []; locked = false;
+    matchCount.textContent = '0'; flipCountEl.textContent = '0';
+    msg.textContent = '翻開兩張一樣的卡片！';
+    msg.className = 'msg';
+    grid.innerHTML = '';
+
+    let pool = ALL_EMOJIS.slice(0, pairCount);
+    pool = [...pool, ...pool];
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    cards = pool;
+
+    pool.forEach((emoji, idx) => {
+      const div = document.createElement('div');
+      div.className = 'card';
+      div.dataset.idx = idx;
+      div.addEventListener('click', () => flip(idx));
+      grid.appendChild(div);
+    });
+  }
+
+  function flip(idx) {
+    if (locked) return;
+    const card = grid.children[idx];
+    if (card.classList.contains('flipped') || card.classList.contains('matched')) return;
+    if (flipped.length >= 2) return;
+
+    card.textContent = cards[idx];
+    card.classList.add('flipped');
+    flipCount++;
+    flipCountEl.textContent = flipCount;
+
+    if (flipped.length === 0) speak(cards[idx]);
+    flipped.push(idx);
+
+    if (flipped.length === 2) {
+      locked = true;
+      const [a, b] = flipped;
+      if (cards[a] === cards[b]) {
+        setTimeout(() => {
+          grid.children[a].classList.add('matched');
+          grid.children[b].classList.add('matched');
+          matched += 2;
+          matchCount.textContent = matched / 2;
+          flipped = []; locked = false;
+          if (matched === cards.length) {
+            msg.textContent = '🎉🎉🎉 全部翻完！你好厲害！ 🎉🎉🎉';
+            msg.className = 'msg celebrate';
+            speak('太棒了！全部翻完！');
+            showFullCelebration();
+          } else {
+            msg.textContent = '✅ 配對成功！';
+            speak('配對成功');
+          }
+        }, 400);
+      } else {
+        setTimeout(() => {
+          grid.children[a].classList.remove('flipped');
+          grid.children[a].textContent = '';
+          grid.children[b].classList.remove('flipped');
+          grid.children[b].textContent = '';
+          flipped = []; locked = false;
+          msg.textContent = '❌ 不一樣，再試一次！';
+        }, 700);
+      }
+    }
+  }
+
+  document.getElementById('levelSelect').addEventListener('change', initMemo);
+  initMemo();
+</script>
+</body>
+</html>

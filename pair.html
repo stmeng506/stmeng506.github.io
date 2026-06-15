@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌓 影子配對 - 幼兒遊戲樂園</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', 'Comic Sans MS', sans-serif;
+    background: linear-gradient(135deg, #e8eaf6, #c5cae9);
+    min-height: 100vh; padding: 20px;
+  }
+  .container { max-width: 720px; margin: 0 auto; }
+  .top-bar {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;
+  }
+  .top-bar a {
+    text-decoration: none; background: #5c6bc0; color: #fff; padding: 10px 18px;
+    border-radius: 12px; font-weight: bold; font-size: 1em;
+  }
+  h1 { text-align: center; font-size: 2em; color: #283593; }
+  .stats {
+    display: flex; gap: 18px; justify-content: center; margin: 12px 0;
+    font-size: 1.2em; color: #555;
+  }
+  .stats span { background: #fff; padding: 6px 18px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+  .msg {
+    text-align: center; margin: 10px 0; font-size: 1.3em; min-height: 2em; color: #555;
+  }
+  .msg.celebrate { color: #e91e63; animation: pop 0.5s ease; }
+
+  .progress-wrap {
+    background: #e0e0e0; border-radius: 10px; height: 14px; margin: 10px 0;
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%; width: 0%; background: linear-gradient(90deg, #5c6bc0, #ffca28);
+    border-radius: 10px; transition: width 0.4s ease;
+  }
+
+  .pair-container {
+    display: flex; gap: 24px; justify-content: center; align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .pair-col {
+    display: flex; flex-direction: column; gap: 10px; min-width: 200px; flex: 1;
+  }
+  .pair-col h3 {
+    text-align: center; font-size: 1.1em; margin-bottom: 4px;
+    padding: 8px; border-radius: 12px;
+  }
+  .pair-col h3.col-left { background: #e8eaf6; color: #3949ab; }
+  .pair-col h3.col-right { background: #263238; color: #eceff1; }
+
+  .pair-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 18px; border-radius: 16px; cursor: pointer; user-select: none;
+    background: #fff; box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+    transition: all 0.2s;
+  }
+  .pair-item:hover { transform: scale(1.04); box-shadow: 0 6px 16px rgba(0,0,0,0.15); }
+  .pair-item.selected { box-shadow: 0 0 0 5px #5c6bc0; background: #e8eaf6; }
+  .pair-item.matched { background: #c8e6c9; cursor: default; opacity: 0.5; transform: scale(0.95); }
+  .pair-item.wrong { background: #ffcdd2; animation: pop 0.3s ease; }
+
+  .pair-item .left-emoji { font-size: 2.2em; width: 44px; text-align: center; }
+  .pair-item .left-label { font-size: 1.2em; font-weight: bold; }
+  .pair-item.right-item { justify-content: center; font-size: 3.6em; min-height: 80px; }
+  .pair-item.right-item .sil-img { width: 72px; height: 72px; object-fit: contain; }
+
+  .controls { text-align: center; margin-top: 14px; }
+  .controls button {
+    padding: 12px 30px; font-size: 1.1em; font-weight: bold;
+    border: none; border-radius: 14px; cursor: pointer; margin: 4px;
+  }
+  .btn-reset { background: #ffca28; }
+  .btn-reset:hover { transform: scale(1.05); }
+
+  @keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.15); } 100% { transform: scale(1); } }
+  @keyframes confetti {
+    0% { transform: translateY(0) rotate(0); opacity: 1; }
+    100% { transform: translateY(-120px) rotate(720deg); opacity: 0; }
+  }
+  .confetti-piece {
+    position: fixed; width: 10px; height: 10px; border-radius: 50%;
+    animation: confetti 1.5s ease-out forwards; pointer-events: none; z-index: 999;
+  }
+
+  @media (max-width: 480px) {
+    .pair-col { min-width: 140px; }
+    .pair-item { padding: 10px 12px; }
+    .pair-item .left-emoji { font-size: 1.6em; width: 36px; }
+    .pair-item .left-label { font-size: 1em; }
+    .pair-item.right-item { font-size: 2.6em; min-height: 64px; }
+    .pair-item.right-item .sil-img { width: 52px; height: 52px; }
+    h1 { font-size: 1.4em; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="top-bar">
+    <a href="index.html">🏠 回主頁</a>
+    <h1>🌓 影子配對</h1>
+    <span></span>
+  </div>
+  <div class="stats">
+    <span>✅ 完成: <b id="pairScore">0</b> / <b id="pairTotal">0</b></span>
+  </div>
+  <div class="progress-wrap"><div class="progress-bar" id="pairProgress"></div></div>
+  <div class="msg" id="pairMsg">左邊選彩色圖案，右邊找出它的影子！</div>
+  <div class="pair-container">
+    <div class="pair-col"><h3 class="col-left">🎨 彩色</h3><div id="pairLeft"></div></div>
+    <div class="pair-col"><h3 class="col-right">🌑 影子</h3><div id="pairRight"></div></div>
+  </div>
+  <div class="controls">
+    <button class="btn-reset" onclick="initPair()">🔄 新的一局</button>
+  </div>
+</div>
+<script>
+  const ITEMS = [
+    { emoji: '🐶', name: '小狗' },
+    { emoji: '🐱', name: '小貓' },
+    { emoji: '🐘', name: '大象' },
+    { emoji: '🦒', name: '長頸鹿' },
+    { emoji: '🐧', name: '企鵝' },
+    { emoji: '🦈', name: '鯊魚' },
+    { emoji: '🍎', name: '蘋果' },
+    { emoji: '🍌', name: '香蕉' },
+    { emoji: '🚗', name: '汽車' },
+    { emoji: '✈️', name: '飛機' },
+    { emoji: '⛵', name: '帆船' },
+    { emoji: '🚀', name: '火箭' },
+    { emoji: '⭐', name: '星星' },
+    { emoji: '🌈', name: '彩虹' },
+    { emoji: '🦋', name: '蝴蝶' },
+    { emoji: '🐙', name: '章魚' },
+  ];
+
+  let score = 0, total = 0, selected = null;
+
+  function speak(text, lang = 'zh-TW') {
+    if (!window.speechSynthesis) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang; u.rate = 0.85; u.pitch = 1.15;
+    window.speechSynthesis.speak(u);
+  }
+
+  function celebrate() {
+    const colors = ['#5c6bc0','#ff5722','#ffeb3b','#4caf50','#2196f3','#9c27b0'];
+    for (let i = 0; i < 25; i++) {
+      const el = document.createElement('div');
+      el.className = 'confetti-piece';
+      el.style.left = Math.random() * 100 + 'vw';
+      el.style.top = Math.random() * 60 + 20 + 'vh';
+      el.style.background = colors[Math.floor(Math.random() * colors.length)];
+      el.style.width = (6 + Math.random() * 8) + 'px';
+      el.style.height = (6 + Math.random() * 8) + 'px';
+      el.style.animationDuration = (1 + Math.random()) + 's';
+      el.style.animationDelay = (Math.random() * 0.5) + 's';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 2500);
+    }
+  }
+
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  const _silCache = {};
+  function _silSrc(emoji) {
+    if (_silCache[emoji]) return _silCache[emoji];
+    const SZ = 160;
+    const c = document.createElement('canvas'); c.width = c.height = SZ;
+    const ctx = c.getContext('2d');
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '120px sans-serif';
+    ctx.fillText(emoji, SZ/2, SZ/2);
+    const id = ctx.getImageData(0,0,SZ,SZ), d = id.data;
+    const alphas = new Uint8Array(SZ*SZ);
+    for (let i = 0; i < SZ*SZ; i++) alphas[i] = d[i*4+3];
+    for (let y = 0; y < SZ; y++) {
+      for (let x = 0; x < SZ; x++) {
+        const idx = y*SZ+x, pi = idx*4;
+        if (d[pi+3] > 30) {
+          let edge = 4;
+          for (let dy = -3; dy <= 3 && edge > 1; dy++) {
+            for (let dx = -3; dx <= 3 && edge > 1; dx++) {
+              const nx = x+dx, ny = y+dy;
+              if (nx<0||nx>=SZ||ny<0||ny>=SZ) { edge = 1; break; }
+              if (alphas[ny*SZ+nx] <= 30) edge = Math.min(edge, Math.ceil(Math.hypot(dx,dy)));
+            }
+          }
+          if (edge <= 1.8) { const g = 50; d[pi]=d[pi+1]=d[pi+2]=g; }
+          else { d[pi]=d[pi+1]=d[pi+2]=0; }
+          d[pi+3] = 255;
+        } else { d[pi+3] = 0; }
+      }
+    }
+    ctx.putImageData(id,0,0);
+    _silCache[emoji] = c.toDataURL();
+    return _silCache[emoji];
+  }
+
+  function initPair() {
+    score = 0; selected = null;
+    const count = Math.min(ITEMS.length, 8);
+    total = count;
+    document.getElementById('pairScore').textContent = '0';
+    document.getElementById('pairTotal').textContent = count;
+    document.getElementById('pairProgress').style.width = '0%';
+    const msg = document.getElementById('pairMsg');
+    msg.textContent = '左邊選彩色圖案，右邊找出它的影子！';
+    msg.className = 'msg';
+
+    const leftCol = document.getElementById('pairLeft');
+    const rightCol = document.getElementById('pairRight');
+    leftCol.innerHTML = ''; rightCol.innerHTML = '';
+
+    let items = ITEMS.slice(0, count);
+    let leftItems = shuffle(items.map((p, i) => ({ ...p, idx: i })));
+    let rightItems = shuffle(items.map((p, i) => ({ ...p, idx: i })));
+
+    leftItems.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'pair-item';
+      div.innerHTML = `<span class="left-emoji">${item.emoji}</span><span class="left-label">${item.name}</span>`;
+      div.dataset.idx = item.idx;
+      div.addEventListener('click', () => selectLeft(div, item.idx));
+      leftCol.appendChild(div);
+    });
+
+    rightItems.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'pair-item right-item';
+      const img = document.createElement('img');
+      img.className = 'sil-img';
+      img.src = _silSrc(item.emoji);
+      img.dataset.idx = item.idx;
+      div.appendChild(img);
+      div.addEventListener('click', () => selectRight(div, item.idx));
+      rightCol.appendChild(div);
+    });
+  }
+
+  function selectLeft(el, idx) {
+    if (el.classList.contains('matched')) return;
+    document.querySelectorAll('#pairLeft .pair-item').forEach(e => e.classList.remove('selected'));
+    el.classList.add('selected');
+    selected = idx;
+    document.getElementById('pairMsg').textContent = '🌑 現在選右邊的影子';
+  }
+
+  function selectRight(el, idx) {
+    if (el.classList.contains('matched')) return;
+    const msg = document.getElementById('pairMsg');
+    if (selected === null) {
+      msg.textContent = '🎨 請先在左邊選一個彩色圖案';
+      return;
+    }
+    if (selected === idx) {
+      el.innerHTML = '';
+      el.textContent = ITEMS[idx].emoji;
+      el.style.fontSize = '3.6em';
+      el.classList.add('matched');
+      document.querySelectorAll('#pairLeft .pair-item').forEach(e => {
+        if (parseInt(e.dataset.idx) === idx) e.classList.add('matched');
+      });
+      score++;
+      selected = null;
+      document.getElementById('pairScore').textContent = score;
+      document.getElementById('pairProgress').style.width = (score / total * 100) + '%';
+      msg.textContent = '✅ 配對成功！';
+      speak('配對成功');
+      if (score === total) {
+        msg.textContent = '🎉🎉 全部配對完成！好厲害！ 🎉🎉';
+        msg.className = 'msg celebrate';
+        speak('全部配對完成！好厲害！');
+        celebrate();
+      }
+    } else {
+      el.classList.add('wrong');
+      msg.textContent = '❌ 這不是它的影子，再試試看';
+      setTimeout(() => el.classList.remove('wrong'), 400);
+    }
+  }
+
+  initPair();
+</script>
+</body>
+</html>
